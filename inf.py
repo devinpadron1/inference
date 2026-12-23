@@ -47,6 +47,10 @@ ln1_b = load_tensor("h.0.ln_1.bias")
 ln2_w = load_tensor("h.0.ln_2.weight")
 ln2_b = load_tensor("h.0.ln_2.bias")
 
+# 
+c_proj_w = load_tensor("h.0.attn.c_proj.weight")
+c_proj_b = load_tensor("h.0.attn.c_proj.bias")
+
 # QKV weights
 qkv_w = load_tensor("h.0.attn.c_attn.weight")
 q_w, k_w, v_w = np.split(qkv_w, 3, axis=1)
@@ -75,7 +79,7 @@ x_norm = x_hat * ln1_w + ln1_b
 
 ## Attention
 
-out = np.array([[]])
+out = np.zeros([n, d_model])
 
 # Loop through heads
 for st in range(0, d_model, d_head):
@@ -111,6 +115,8 @@ for st in range(0, d_model, d_head):
     attn_weights = exp / exp.sum(axis=1, keepdims=True)
 
     # Blend values
-    attn_weights @ v_h
+    out_h = attn_weights @ v_h
+    out[:, st:end] = out_h 
 
-# print(attn_weights)
+attn_out = out @ c_proj_w + c_proj_b
+x = x + attn_out

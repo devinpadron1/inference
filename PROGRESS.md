@@ -5,16 +5,16 @@ Resumed 2026-12-14 from the December 7 transformer forward pass assessment. The 
 | Skill | Level out of 5 |
 | --- | --- |
 | Tokenization and embeddings | 3 |
-| QKV and causal attention | 2 |
-| Multi-head, grouped-query and multi-query attention | 0 |
-| Residuals, normalization and MLP | 0 |
+| QKV and causal attention | 3 |
+| Multi-head, grouped-query and multi-query attention | 2 |
+| Residuals, normalization and MLP | 2 |
 | Prefill and decode | 1 |
 | Logits and sampling | 0 |
 | Mixture of experts | 1 |
 
-Updated 2026-12-22: Confirmed `Q @ K.T` shape, token-wise independence of QKV projections, Query-Key score relationship, causal masking (no peeking), and why `-inf` is used before softmax (`e^-inf -> 0`). Also passed a float32 weight-sizing warm-up for GPT-2 XL (1.5B -> 6 GB).
+Updated 2026-12-23: Independently implemented Layer 0 Pre-LN (`ln_1`), 12-head causal self-attention (column-sliced weights, `/ sqrt(d_head)`, pre-allocated stitched `out`), `c_proj` ($W_O$), and residual addition (`x = x + attn_out`) in `inf.py`. Caught `x.mean()` axis/keepdims causality bug and `d_head` loop step independently. Explained residual stream preservation.
 
-Next question pending. If prompt length grows 10x, how much larger does the `Q @ K.T` scores matrix get? Follow with `1/sqrt(d)` scaling, `attn_weights @ V`, and multi-head attention. Revisit learned positional embeddings and pronoun-attention transfer later.
+Next: Layer 0 `ln_2` + MLP (`c_fc` -> GELU -> `c_proj`) + second residual, then wrap into a reusable block function across all 12 layers, `ln_f`, and unembedding (`wte.T`) to generate the next token. Revisit learned positional embeddings and pronoun-attention transfer later.
 
 After the forward pass, connect generation to KV caching, memory sizing, GPU performance, engine internals, distributed execution and serving. Use existing topic records for placement.
 
