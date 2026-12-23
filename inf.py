@@ -15,7 +15,7 @@ header = json.loads(f.read(header_len))
 for name, info in sorted(header.items(), key=lambda kv: [int(p) if p.isdigit() else p for p in kv[0].split(".")]):
     if name == "__metadata__":
         continue
-    print(f"{name:30} {info['dtype']:5} {str(info['shape']):15}")
+    # print(f"{name:30} {info['dtype']:5} {str(info['shape']):15}")
 
 # Load Weights
 
@@ -43,8 +43,6 @@ wpe = load_tensor("wpe.weight")
 # Layer Norm
 ln1_w = load_tensor("h.0.ln_1.weight")
 ln1_b = load_tensor("h.0.ln_1.bias")
-print(f"{ln1_w.shape}: ln_1 weights shape")
-print(f"{ln1_b.shape}: ln_1 bias shape")
 
 ln2_w = load_tensor("h.0.ln_2.weight")
 ln2_b = load_tensor("h.0.ln_2.bias")
@@ -52,12 +50,12 @@ ln2_b = load_tensor("h.0.ln_2.bias")
 # QKV weights
 qkv_w = load_tensor("h.0.attn.c_attn.weight")
 q_w, k_w, v_w = np.split(qkv_w, 3, axis=1)
-print(f"{q_w.shape}: qkv weights shape")
+# print(f"{q_w.shape}: qkv weights shape")
 
 # QKV bias 
 qkv_b = load_tensor("h.0.attn.c_attn.bias")
 q_b, k_b, v_b = np.split(qkv_b, 3, axis=0)
-print(f"{q_b.shape}    : qkv bias shape")
+# print(f"{q_b.shape}    : qkv bias shape")
 
 prompt = [464, 3797, 3332]  # The cat sat
 n = len(prompt)
@@ -65,7 +63,7 @@ n = len(prompt)
 # Input tensor
 # Extract embeddings, add positional sensor 
 x = wte[prompt] + wpe[0:n]
-print(f"x{x.shape}")
+# print(f"x{x.shape}")
 
 ## LayerNorm
 
@@ -77,17 +75,22 @@ x_norm = x_hat * ln1_w + ln1_b
 
 ## Attention
 
-for st in range(0, n_head*d_model, d_model):
-    end = st + d_model
+for st in range(0, d_model, d_head):
+    end = st + d_head
+    print(f"({st},{end})")
 
-    # Slice
-    x_norm[st,end]
-    q_w[st,end]
-    q_b[st,end]
-    k_w[st,end]
-    k_b[st,end]
-    v_w[st,end]
-    v_b[st,end]
+    # Loop through tokens
+    for i in range(n):
+
+        # Slice
+        x_norm[i, st:end]
+
+        q_w[st:end]
+        q_b[st:end]
+        k_w[st:end]
+        k_b[st:end]
+        v_w[st:end]
+        v_b[st:end]
 
     # Query: What am I looking for?
     Q = x_norm @ q_w + q_b
