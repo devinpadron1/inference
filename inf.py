@@ -50,12 +50,12 @@ ln2_b = load_tensor("h.0.ln_2.bias")
 # QKV weights
 qkv_w = load_tensor("h.0.attn.c_attn.weight")
 q_w, k_w, v_w = np.split(qkv_w, 3, axis=1)
-# print(f"{q_w.shape}: qkv weights shape")
+# print(f"q weights shape => {q_w.shape}")
 
 # QKV bias 
 qkv_b = load_tensor("h.0.attn.c_attn.bias")
 q_b, k_b, v_b = np.split(qkv_b, 3, axis=0)
-# print(f"{q_b.shape}    : qkv bias shape")
+# print(f"q bias shape    => {q_b.shape}")
 
 prompt = [464, 3797, 3332]  # The cat sat
 n = len(prompt)
@@ -77,43 +77,37 @@ x_norm = x_hat * ln1_w + ln1_b
 
 for st in range(0, d_model, d_head):
     end = st + d_head
-    print(f"({st},{end})")
 
-    # Loop through tokens
-    for i in range(n):
+    q_ws = q_w[:, st:end]
+    k_ws = k_w[:, st:end]
+    v_ws = v_w[:, st:end]
 
-        # Slice
-        x_norm[i, st:end]
-
-        q_w[st:end]
-        q_b[st:end]
-        k_w[st:end]
-        k_b[st:end]
-        v_w[st:end]
-        v_b[st:end]
+    q_bs = q_b[st:end]
+    k_bs = k_b[st:end]
+    v_bs = v_b[st:end]
 
     # Query: What am I looking for?
-    Q = x_norm @ q_w + q_b
+    q_h = x_norm @ q_ws + q_bs
 
     # Key: What do I advertise?
-    K = x_norm @ k_w + k_b
+    k_h = x_norm @ k_ws + k_bs
 
     # Value: What information do I give you if you pick me?
-    V = x_norm @ v_w + v_b
+    v_h = x_norm @ v_ws + v_bs
 
+    # Who to pay attention to
+    scores = q_h @ k_h.T
+    scores /= np.sqrt(d_model)
 
-# Who to pay attention to
-scores = Q @ K.T
-scores /= np.sqrt(d_model)
+    # Mask future values
+    mask = np.triu(np.full((n, n), -np.inf), k=1)
+    masked = scores + mask
 
-# Mask future values
-mask = np.triu(np.full((n, n), -np.inf), k=1)
-masked = scores + mask
+    # Softmax
+    exp = np.exp(masked - masked.max(axis=1, keepdims=True))
+    attn_weights = exp / exp.sum(axis=1, keepdims=True)
 
-# Softmax
-exp = np.exp(masked - masked.max(axis=1, keepdims=True))
-attn_weights = exp / exp.sum(axis=1, keepdims=True)
+    # Blend values
+    mut = attn_weights @ v_h
 
-# Blend values
-out = attn_weights @ V
-print(attn_weights)
+# print(attn_weights)
