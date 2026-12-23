@@ -75,6 +75,9 @@ x_norm = x_hat * ln1_w + ln1_b
 
 ## Attention
 
+out = np.array([[]])
+
+# Loop through heads
 for st in range(0, d_model, d_head):
     end = st + d_head
 
@@ -97,7 +100,7 @@ for st in range(0, d_model, d_head):
 
     # Who to pay attention to
     scores = q_h @ k_h.T
-    scores /= np.sqrt(d_model)
+    scores /= np.sqrt(d_head)
 
     # Mask future values
     mask = np.triu(np.full((n, n), -np.inf), k=1)
@@ -108,6 +111,6 @@ for st in range(0, d_model, d_head):
     attn_weights = exp / exp.sum(axis=1, keepdims=True)
 
     # Blend values
-    mut = attn_weights @ v_h
+    attn_weights @ v_h
 
 # print(attn_weights)
