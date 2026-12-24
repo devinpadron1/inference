@@ -26,8 +26,8 @@ def gelu(h):
 wte = w["wte.weight"]
 wpe = w["wpe.weight"]
 
-prompt = "Once upon a" 
-print(prompt)
+prompt = "Hello " 
+print(f"input:  '{prompt}'")
 
 ids = enc.encode(prompt)
 
@@ -102,4 +102,4 @@ for i in range(n_layer):
 x = layer_norm(x, w["ln_f.weight"], w["ln_f.bias"])
 
 logits = x[-1] @ wte.T
-print(enc.decode([np.argmax(logits)]))
+print(f"output: '{enc.decode([np.argmax(logits)])}'")
