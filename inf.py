@@ -1,7 +1,11 @@
 import numpy as np
+import tiktoken
 
 from config import n_head, d_model, d_head, n_layer, ln_eps
 from weights import w
+
+
+enc = tiktoken.get_encoding("gpt2")
 
 
 def layer_norm(x, ln_w, ln_b):
@@ -22,12 +26,16 @@ def gelu(h):
 wte = w["wte.weight"]
 wpe = w["wpe.weight"]
 
-prompt = [464, 3797, 3332]  # The cat sat
-n = len(prompt)
+prompt = "Once upon a" 
+print(prompt)
+
+ids = enc.encode(prompt)
+
+n = len(ids)
 
 # Input tensor
 # Extract embeddings, add positional sensor 
-x = wte[prompt] + wpe[0:n]
+x = wte[ids] + wpe[0:n]
 # print(f"x{x.shape}")
 
 for i in range(n_layer):
@@ -94,4 +102,4 @@ for i in range(n_layer):
 x = layer_norm(x, w["ln_f.weight"], w["ln_f.bias"])
 
 logits = x[-1] @ wte.T
-print(np.argmax(logits))
+print(enc.decode([np.argmax(logits)]))
