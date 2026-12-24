@@ -28,6 +28,12 @@ ln2_b = w["h.0.ln_2.bias"]
 c_proj_w = w["h.0.attn.c_proj.weight"]
 c_proj_b = w["h.0.attn.c_proj.bias"]
 
+c_fc_w = w["h.0.mlp.c_fc.weight"]
+c_fc_b = w["h.0.mlp.c_fc.bias"]
+
+c_mlp_proj_w = w["h.0.mlp.c_proj.weight"]
+c_mlp_proj_b = w["h.0.mlp.c_proj.bias"]
+
 # QKV weights & bias
 q_w, k_w, v_w = np.split(w["h.0.attn.c_attn.weight"], 3, axis=1)
 q_b, k_b, v_b = np.split(w["h.0.attn.c_attn.bias"], 3, axis=0)
@@ -89,3 +95,14 @@ x = x + attn_out
 
 # LayerNorm 2 pass
 x_norm = layer_norm(x, ln2_w, ln2_b)
+
+h = x_norm @ c_fc_w + c_fc_b
+
+def gelu(h):
+    return 0.5 * h * (1 + np.tanh(np.sqrt(2 / np.pi) * (h + 0.044715 * h**3)))
+
+h = gelu(h)
+
+mlp_out = h @ c_mlp_proj_w + c_mlp_proj_b
+
+x = x + mlp_out
